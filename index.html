@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Big House | Impact & M&E Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23E6007E'/><text x='50%25' y='55%25' font-size='18' font-weight='bold' text-anchor='middle' dominant-baseline='middle' fill='white'>B</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;color:#fff;font-family:'Lato',sans-serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#0a0a0a}
+::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+::selection{background:#E6007E;color:#fff}
+input,select,button,textarea{font-family:inherit}
+select option{background:#141414;color:#fff}
+textarea{resize:vertical}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/prop-types@15/prop-types.min.js"></script>
+<script crossorigin src="https://unpkg.com/recharts@2.1.16/umd/Recharts.js"></script>
+<script>
+(function(){
+  var missing=[];
+  if(typeof React==='undefined')missing.push('React');
+  if(typeof ReactDOM==='undefined')missing.push('ReactDOM');
+  if(typeof Recharts==='undefined')missing.push('Recharts');
+  if(missing.length){document.getElementById('root').innerHTML='<div style="padding:40px;color:#E6007E;font-family:sans-serif"><h2>Loading Error</h2><p style="color:#aaa;margin-top:12px">Could not load: '+missing.join(', ')+'. Check internet and refresh.</p></div>';throw new Error('Missing: '+missing.join(', '));}
+})();
+</script>
+<script>
+// ─── Shortcuts ───
+var h=React.createElement,useState=React.useState,useMemo=React.useMemo,useReducer=React.useReducer,Fragment=React.Fragment;
+var RC=Recharts;
+var BarChart=RC.BarChart,Bar=RC.Bar,XAxis=RC.XAxis,YAxis=RC.YAxis,CartesianGrid=RC.CartesianGrid,Tooltip=RC.Tooltip,ResponsiveContainer=RC.ResponsiveContainer,RadarChart=RC.RadarChart,PolarGrid=RC.PolarGrid,PolarAngleAxis=RC.PolarAngleAxis,PolarRadiusAxis=RC.PolarRadiusAxis,Radar=RC.Radar,LineChart=RC.LineChart,Line=RC.Line,Legend=RC.Legend,PieChart=RC.PieChart,Pie=RC.Pie,Cell=RC.Cell,AreaChart=RC.AreaChart,Area=RC.Area;
+
+// ─── BRAND ───
+var B={black:"#000000",white:"#FFFFFF",pink:"#E6007E",teal:"#68E2D4",yellow:"#F3D245",blue:"#42AEF0",navy:"#2050A8",dark:"#0a0a0a",darkCard:"#141414",darkBorder:"#222222",grey:"#888888",dimText:"#aaaaaa",lime:"#4ADE80",red:"#EF4444",amber:"#F59E0B"};
+var PROGRAMMES=["Open House Project","Drop-In Sessions","Standalone Productions","1-2-1 Pastoral","Supper Clubs","The Big Mouth"];
+var SKILLS_LIST=["Listening","Speaking","Problem Solving","Creativity","Staying Positive","Aiming High","Leadership","Teamwork"];
+var WEMWBS_ITEMS=["Feeling optimistic","Feeling useful","Feeling relaxed","Interested in others","Energy to spare","Dealing with problems","Thinking clearly","Feeling good about myself","Feeling close to others","Feeling confident","Making up own mind","Feeling loved","Interested in new things","Feeling cheerful"];
+var cs={background:B.darkCard,borderRadius:12,padding:20,border:"1px solid "+B.darkBorder};
+var tt={backgroundColor:B.darkCard,border:"1px solid "+B.darkBorder,borderRadius:8,color:B.white,fontSize:12};
+var CC=[B.teal,B.blue,B.yellow,B.pink,B.grey];
+
+// ─── REDUCER ───
+function emptyState(){return{members:[],sessions:[],wemwbs:[],skills:[],eetOutcomes:[],systemsChange:[],qualitative:[]};}
+function dataReducer(state,action){
+  var p=action.payload;
+  switch(action.type){
+    case"IMPORT_CSV":var o1={};o1[p.dataType]=state[p.dataType].concat(p.rows);return Object.assign({},state,o1);
+    case"ADD_RECORD":var o2={};o2[p.dataType]=state[p.dataType].concat([Object.assign({},p.record,{id:Date.now()+Math.random()})]);return Object.assign({},state,o2);
+    case"DELETE_RECORD":var o3={};o3[p.dataType]=state[p.dataType].filter(function(r){return r.id!==p.id;});return Object.assign({},state,o3);
+    case"LOAD_DEMO":return p;
+    case"CLEAR_ALL":return emptyState();
+    default:return state;
+  }
+}
+
+// ─── DEMO DATA ───
+function buildDemoData(){
+  var id=function(){return Date.now()+Math.random();};
+  var members=[],genders=["Male","Female","Non-binary","Prefer not to say"],gW=[48,38,9,5],ages=["14-16","17-18","19-21","22-25","26-30","31+"],aW=[18,34,52,48,22,13];
+  for(var i=0;i<187;i++){var gr=Math.random()*100,gi=0,gs=0;for(var g=0;g<gW.length;g++){gs+=gW[g];if(gr<gs){gi=g;break;}}var ar=Math.random()*100,ai=0,as2=0;for(var a=0;a<aW.length;a++){as2+=aW[a]*(100/187);if(ar<as2){ai=a;break;}}members.push({id:id(),memberId:"TBH-"+String(i+1).padStart(3,"0"),age:ages[ai]||"19-21",gender:genders[gi],bgm:Math.random()<0.95,careExperience:Math.random()<0.78,cjsExperience:Math.random()<0.42,homelessness:Math.random()<0.31,programme:PROGRAMMES[Math.floor(Math.random()*PROGRAMMES.length)],joinDate:"2024-"+String(Math.floor(Math.random()*12)+1).padStart(2,"0")+"-"+String(Math.floor(Math.random()*28)+1).padStart(2,"0")});}
+  var mos=["2024-09","2024-10","2024-11","2024-12","2025-01","2025-02"],sessions=[];
+  mos.forEach(function(mo,mi){var c=30+mi*3+Math.floor(Math.random()*5);for(var s=0;s<c;s++){sessions.push({id:id(),date:mo+"-"+String(Math.floor(Math.random()*28)+1).padStart(2,"0"),programme:PROGRAMMES[Math.floor(Math.random()*PROGRAMMES.length)],attendees:Math.floor(Math.random()*15)+5,sessionType:["Workshop","Drop-in","Rehearsal","Performance","Mentoring","Supper Club"][Math.floor(Math.random()*6)]});}});
+  var wemwbs=[];
+  for(var w=0;w<28;w++){var mId=members[w].memberId;var pre=WEMWBS_ITEMS.map(function(){return Math.floor(Math.random()*2)+1+Math.random();});var post=pre.map(function(s){return Math.min(5,s+0.8+Math.random()*1.2);});wemwbs.push({id:id(),memberId:mId,type:"pre",date:"2024-09-15",scores:pre.map(function(s){return Math.round(s*10)/10;}),total:Math.round(pre.reduce(function(a,b){return a+b;},0)*10)/10});wemwbs.push({id:id(),memberId:mId,type:"post",date:"2025-02-10",scores:post.map(function(s){return Math.round(s*10)/10;}),total:Math.round(post.reduce(function(a,b){return a+b;},0)*10)/10});}
+  var skills=[];
+  for(var sk=0;sk<28;sk++){var skId=members[sk].memberId;skills.push({id:id(),memberId:skId,type:"pre",date:"2024-09-15",scores:SKILLS_LIST.map(function(){return Math.floor(Math.random()*4)+1;})});skills.push({id:id(),memberId:skId,type:"post",date:"2025-02-10",scores:SKILLS_LIST.map(function(){return Math.min(15,Math.floor(Math.random()*4)+3+Math.floor(Math.random()*3));})});}
+  var eetOutcomes=[],eetT=["Employment","Education","Training","Volunteering","Not in EET"],eetW=[34,25,21,10,10];
+  for(var e=0;e<124;e++){var er=Math.random()*100,ei=0,es=0;for(var j=0;j<eetW.length;j++){es+=eetW[j];if(er<es){ei=j;break;}}eetOutcomes.push({id:id(),memberId:members[e%members.length].memberId,outcome:eetT[ei],date:"2025-0"+(Math.floor(Math.random()*2)+1)+"-15",details:""});}
+  var systemsChange=[
+    {id:id(),type:"Policy",title:"DWP Universal Credit extension for care leavers",status:"Achieved",partners:"DWP, APPG",impact:"National policy change benefiting thousands of care leavers",programme:"Open House Project"},
+    {id:id(),type:"Practice",title:"BTP framework for suicidal young people on tracks",status:"Achieved",partners:"British Transport Police",impact:"New safeguarding protocols across national rail network",programme:"Standalone Productions"},
+    {id:id(),type:"Practice",title:"Met Police anti-racism training co-delivery",status:"Active",partners:"Met Police, Deputy Commissioner",impact:"200+ officers engaged in ongoing training",programme:"Standalone Productions"},
+    {id:id(),type:"Policy",title:"Deprivation of Liberty Orders reform advocacy",status:"Active",partners:"RESET Partnership, Local Authorities",impact:"Piloting DoLS alternatives in 3 local authority areas",programme:"Open House Project"},
+    {id:id(),type:"Narrative",title:"BBC Studios documentary commission",status:"In Progress",partners:"BBC Studios",impact:"National broadcast amplifying care leaver voices",programme:"The Big Mouth"},
+    {id:id(),type:"Partner",title:"Violence Reduction Unit data-sharing protocol",status:"Active",partners:"VRU, Mayor's Office",impact:"Co-designed early intervention referral pathway",programme:"1-2-1 Pastoral"},
+    {id:id(),type:"Policy",title:"North Northamptonshire care leaver covenant",status:"Achieved",partners:"NNC, Children's Services",impact:"Council adopted care leaver covenant with TBH input",programme:"Open House Project"}
+  ];
+  var qualitative=[
+    {id:id(),quote:"Before TBH I didn't think anyone cared what I had to say. Now I've spoken to a room full of judges and they actually listened.",author:"Member, age 19",programme:"Open House Project",theme:"Voice"},
+    {id:id(),quote:"The pastoral support kept me housed when everything was falling apart. Without that call every week I'd have been on the street.",author:"Member, age 22",programme:"1-2-1 Pastoral",theme:"Stability"},
+    {id:id(),quote:"I went from being in prison to being on stage at the National Theatre. That's not just my story changing, that's what people think is possible for people like me.",author:"Member, age 24",programme:"Standalone Productions",theme:"Aspiration"},
+    {id:id(),quote:"Working with TBH young people fundamentally changed how our officers understand the care system. These aren't case studies, they're experts.",author:"Deputy Commissioner, Met Police",programme:"Standalone Productions",theme:"Systems Change"},
+    {id:id(),quote:"The drop-in is the only place I feel safe being myself. No forms, no assessments, just people who get it.",author:"Member, age 17",programme:"Drop-In Sessions",theme:"Belonging"}
+  ];
+  return{members:members,sessions:sessions,wemwbs:wemwbs,skills:skills,eetOutcomes:eetOutcomes,systemsChange:systemsChange,qualitative:qualitative};
+}
+
+// ─── METRICS ───
+function useMetrics(data){
+  return useMemo(function(){
+    var m=data.members,se=data.sessions,we=data.wemwbs,sk=data.skills,ee=data.eetOutcomes,sc=data.systemsChange;
+    var tot=m.length;
+    var pct=function(fn){return tot>0?Math.round((m.filter(fn).length/tot)*100):0;};
+    var bgmPct=pct(function(x){return x.bgm;}),carePct=pct(function(x){return x.careExperience;}),cjsPct=pct(function(x){return x.cjsExperience;}),homePct=pct(function(x){return x.homelessness;});
+    var gc={};m.forEach(function(x){gc[x.gender]=(gc[x.gender]||0)+1;});
+    var genderData=Object.keys(gc).map(function(k){return{label:k,value:tot>0?Math.round((gc[k]/tot)*100):0};});
+    var ac={};m.forEach(function(x){ac[x.age]=(ac[x.age]||0)+1;});
+    var ageData=["14-16","17-18","19-21","22-25","26-30","31+"].map(function(r){return{range:r,count:ac[r]||0};});
+    var tSess=se.length,tAtt=se.reduce(function(s,r){return s+(r.attendees||0);},0),avgAtt=tSess>0?Math.round(tAtt/tSess):0;
+    var mm={};se.forEach(function(s){var k=s.date?s.date.slice(0,7):"?";if(!mm[k])mm[k]={month:k,sessions:0,attendees:0};mm[k].sessions++;mm[k].attendees+=s.attendees||0;});
+    var monthlyE=Object.values(mm).sort(function(a,b){return a.month<b.month?-1:1;});
+    var pm={};se.forEach(function(s){if(!pm[s.programme])pm[s.programme]={se:0,ta:0};pm[s.programme].se++;pm[s.programme].ta+=s.attendees||0;});
+    var mp={};m.forEach(function(x){mp[x.programme]=(mp[x.programme]||0)+1;});
+    var progData=PROGRAMMES.map(function(p){return{name:p,members:mp[p]||0,sessions:pm[p]?pm[p].se:0,totalAtt:pm[p]?pm[p].ta:0,avgAtt:pm[p]?Math.round(pm[p].ta/pm[p].se):0};});
+    var preW=we.filter(function(w){return w.type==="pre";}),postW=we.filter(function(w){return w.type==="post";});
+    var wN=preW.length,preAvg=wN>0?preW.reduce(function(s,w){return s+w.total;},0)/wN:0,postAvg=postW.length>0?postW.reduce(function(s,w){return s+w.total;},0)/postW.length:0,wChange=postAvg-preAvg;
+    var wDist=[{range:"14-28",pre:0,post:0},{range:"29-42",pre:0,post:0},{range:"43-56",pre:0,post:0},{range:"57-70",pre:0,post:0}];
+    preW.forEach(function(w){if(w.total<=28)wDist[0].pre++;else if(w.total<=42)wDist[1].pre++;else if(w.total<=56)wDist[2].pre++;else wDist[3].pre++;});
+    postW.forEach(function(w){if(w.total<=28)wDist[0].post++;else if(w.total<=42)wDist[1].post++;else if(w.total<=56)wDist[2].post++;else wDist[3].post++;});
+    var wItems=WEMWBS_ITEMS.map(function(item,i){var pA=preW.length>0?preW.reduce(function(s,w){return s+(w.scores[i]||0);},0)/preW.length:0;var poA=postW.length>0?postW.reduce(function(s,w){return s+(w.scores[i]||0);},0)/postW.length:0;return{item:item,pre:Math.round(pA*10)/10,post:Math.round(poA*10)/10};});
+    var paired={};we.forEach(function(w){if(!paired[w.memberId])paired[w.memberId]={};paired[w.memberId][w.type]=w.total;});
+    var pArr=Object.values(paired).filter(function(p){return p.pre!==undefined&&p.post!==undefined;}),imp=pArr.filter(function(p){return p.post-p.pre>=3;}).length,wellPct=pArr.length>0?Math.round((imp/pArr.length)*100):0;
+    var preS=sk.filter(function(s){return s.type==="pre";}),postS=sk.filter(function(s){return s.type==="post";});
+    var skillsData=SKILLS_LIST.map(function(skill,i){var pA=preS.length>0?preS.reduce(function(s,r){return s+(r.scores[i]||0);},0)/preS.length:0;var poA=postS.length>0?postS.reduce(function(s,r){return s+(r.scores[i]||0);},0)/postS.length:0;return{skill:skill,short:skill.length>10?skill.slice(0,10)+".":skill,pre:Math.round(pA*10)/10,post:Math.round(poA*10)/10,change:Math.round((poA-pA)*10)/10};});
+    var ec={};ee.forEach(function(e){ec[e.outcome]=(ec[e.outcome]||0)+1;});var eT=ee.length;
+    var eetData=["Employment","Education","Training","Volunteering","Not in EET"].map(function(s){return{status:s,count:ec[s]||0,pct:eT>0?Math.round(((ec[s]||0)/eT)*100):0};});
+    var eetRate=eT>0?100-(eetData.find(function(e){return e.status==="Not in EET";})||{pct:0}).pct:0;
+    var scT={};sc.forEach(function(s){scT[s.type]=(scT[s.type]||0)+1;});
+    return{totalMembers:tot,bgmPct:bgmPct,carePct:carePct,cjsPct:cjsPct,homePct:homePct,genderData:genderData,ageData:ageData,totalSessions:tSess,avgAttendance:avgAtt,monthlyEngagement:monthlyE,programmeData:progData,wemwbsN:wN,preAvg:Math.round(preAvg*10)/10,postAvg:Math.round(postAvg*10)/10,wemwbsChange:Math.round(wChange*10)/10,wemwbsDist:wDist,wemwbsItemData:wItems,wellbeingPct:wellPct,skillsData:skillsData,eetData:eetData,eetRate:eetRate,eetTotal:eT,scByType:scT,scTotal:sc.length};
+  },[data]);
+}
+// ─── UI COMPONENTS ───
+function StatCard(p){return h("div",{style:Object.assign({},cs,{padding:"16px 18px",position:"relative",overflow:"hidden"})},h("div",{style:{position:"absolute",top:0,left:0,width:3,height:"100%",background:p.color||B.teal}}),h("div",{style:{fontSize:13,fontFamily:"'Bebas Neue',sans-serif",color:B.grey,letterSpacing:"0.08em",marginBottom:6}},p.label),h("div",{style:{display:"flex",alignItems:"baseline",gap:4}},h("span",{style:{fontSize:30,fontFamily:"'Bebas Neue',sans-serif",color:B.white,lineHeight:1}},p.value),p.suffix?h("span",{style:{fontSize:14,color:B.grey}},p.suffix):null),p.sub?h("div",{style:{fontSize:11,marginTop:4,color:B.dimText}},p.sub):null);}
+function SH(p){return h("div",{style:{marginBottom:20,marginTop:8}},h("h2",{style:{fontSize:26,fontFamily:"'Bebas Neue',sans-serif",color:B.white,margin:0,letterSpacing:"0.04em"}},p.title),p.subtitle?h("p",{style:{fontSize:12,color:B.dimText,margin:"4px 0 0 0",lineHeight:1.5}},p.subtitle):null);}
+function Bdg(p){return h("span",{style:{display:"inline-block",padding:"2px 10px",borderRadius:20,fontSize:12,fontFamily:"'Bebas Neue',sans-serif",border:"1px solid "+p.color,color:p.color,textTransform:"uppercase",letterSpacing:"0.04em"}},p.text);}
+function Tb(p){return h("button",{onClick:p.onClick,style:{padding:"7px 16px",borderRadius:8,border:"1px solid "+(p.active?B.pink:B.darkBorder),background:p.active?B.pink:"transparent",color:p.active?B.white:B.grey,fontSize:14,cursor:"pointer",fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"0.03em"}},p.label);}
+function Btn(p){return h("button",{onClick:p.onClick,style:Object.assign({background:p.color||B.pink,color:B.white,border:"none",padding:"8px 18px",borderRadius:8,fontSize:14,cursor:"pointer",fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"0.03em"},p.style||{})},p.children);}
+function FI(p){var ls={display:"block",fontSize:11,color:B.grey,marginBottom:4,fontWeight:600,textTransform:"uppercase",letterSpacing:"0.06em"};var is={width:"100%",padding:"8px 10px",borderRadius:6,border:"1px solid "+B.darkBorder,background:B.dark,color:B.white,fontSize:13,fontFamily:"'Lato',sans-serif",boxSizing:"border-box"};return h("div",{style:{marginBottom:12}},h("label",{style:ls},p.label),p.options?h("select",{value:p.value,onChange:function(e){p.onChange(e.target.value);},style:is},p.options.map(function(o){return h("option",{key:o,value:o},o);})):p.multiline?h("textarea",{value:p.value,onChange:function(e){p.onChange(e.target.value);},placeholder:p.placeholder,rows:3,style:is}):h("input",{type:p.type||"text",value:p.value,onChange:function(e){p.onChange(e.target.value);},placeholder:p.placeholder,style:is}));}
+function FrameBox(p){return h("div",{style:Object.assign({position:"relative"},p.style||{})},h("div",{style:{position:"absolute",inset:-4,border:"1px solid "+B.teal,borderRadius:14,pointerEvents:"none"}}),h("div",{style:{position:"absolute",inset:-8,border:"1px solid "+B.pink,borderRadius:16,pointerEvents:"none",opacity:0.6}}),h("div",{style:{position:"relative"}},p.children));}
+// ─── DATA ENTRY MODAL ───
+function DataEntryModal(p){
+  var mode=p.mode,onClose=p.onClose,dispatch=p.dispatch;
+  var defs={member:{memberId:"",age:"19-21",gender:"Male",bgm:"true",careExperience:"true",cjsExperience:"false",homelessness:"false",programme:PROGRAMMES[0],joinDate:new Date().toISOString().slice(0,10)},session:{date:new Date().toISOString().slice(0,10),programme:PROGRAMMES[0],attendees:"10",sessionType:"Workshop"},wemwbs:{memberId:"",type:"pre",date:new Date().toISOString().slice(0,10),scores:WEMWBS_ITEMS.map(function(){return 3;})},skills:{memberId:"",type:"pre",date:new Date().toISOString().slice(0,10),scores:SKILLS_LIST.map(function(){return 5;})},eet:{memberId:"",outcome:"Employment",date:new Date().toISOString().slice(0,10),details:""},systems:{type:"Policy",title:"",status:"Active",date:"",partners:"",impact:"",programme:PROGRAMMES[0]},quote:{quote:"",author:"",programme:PROGRAMMES[0],theme:"Voice"}};
+  var _s=useState(defs[mode]||{}),fd=_s[0],setFd=_s[1];
+  var set=function(k,v){setFd(function(prev){var n=Object.assign({},prev);n[k]=v;return n;});};
+  var save=function(){
+    var tm={member:"members",wemwbs:"wemwbs",skills:"skills",eet:"eetOutcomes",systems:"systemsChange",quote:"qualitative",session:"sessions"};
+    var rec=Object.assign({},fd);
+    if(mode==="wemwbs")rec.total=rec.scores.reduce(function(a,b){return a+Number(b);},0);
+    if(mode==="member"){rec.bgm=rec.bgm==="true";rec.careExperience=rec.careExperience==="true";rec.cjsExperience=rec.cjsExperience==="true";rec.homelessness=rec.homelessness==="true";}
+    if(mode==="session")rec.attendees=Number(rec.attendees);
+    dispatch({type:"ADD_RECORD",payload:{dataType:tm[mode],record:rec}});onClose();
+  };
+  var titles={member:"Add Member",wemwbs:"Add WEMWBS Assessment",skills:"Add Skills Builder Assessment",eet:"Add EET Outcome",systems:"Add Systems Change",quote:"Add Quote",session:"Add Session"};
+  var fields=[];
+  if(mode==="member"){fields.push(h(FI,{key:"m",label:"Member ID",value:fd.memberId,onChange:function(v){set("memberId",v);},placeholder:"TBH-188"}),h(FI,{key:"a",label:"Age Range",value:fd.age,onChange:function(v){set("age",v);},options:["14-16","17-18","19-21","22-25","26-30","31+"]}),h(FI,{key:"g",label:"Gender",value:fd.gender,onChange:function(v){set("gender",v);},options:["Male","Female","Non-binary","Prefer not to say"]}),h(FI,{key:"p",label:"Programme",value:fd.programme,onChange:function(v){set("programme",v);},options:PROGRAMMES}),h(FI,{key:"j",label:"Join Date",value:fd.joinDate,onChange:function(v){set("joinDate",v);},type:"date"}),h(FI,{key:"b",label:"B&GM",value:fd.bgm,onChange:function(v){set("bgm",v);},options:["true","false"]}),h(FI,{key:"c",label:"Care Experience",value:fd.careExperience,onChange:function(v){set("careExperience",v);},options:["true","false"]}));}
+  if(mode==="session"){fields.push(h(FI,{key:"d",label:"Date",value:fd.date,onChange:function(v){set("date",v);},type:"date"}),h(FI,{key:"p",label:"Programme",value:fd.programme,onChange:function(v){set("programme",v);},options:PROGRAMMES}),h(FI,{key:"a",label:"Attendees",value:fd.attendees,onChange:function(v){set("attendees",v);},type:"number"}),h(FI,{key:"s",label:"Type",value:fd.sessionType,onChange:function(v){set("sessionType",v);},options:["Workshop","Drop-in","Rehearsal","Performance","Mentoring","Supper Club"]}));}
+  if(mode==="eet"){fields.push(h(FI,{key:"m",label:"Member ID",value:fd.memberId,onChange:function(v){set("memberId",v);},placeholder:"TBH-001"}),h(FI,{key:"o",label:"Outcome",value:fd.outcome,onChange:function(v){set("outcome",v);},options:["Employment","Education","Training","Volunteering","Not in EET"]}),h(FI,{key:"d",label:"Date",value:fd.date,onChange:function(v){set("date",v);},type:"date"}));}
+  if(mode==="systems"){fields.push(h(FI,{key:"t",label:"Type",value:fd.type,onChange:function(v){set("type",v);},options:["Policy","Practice","Narrative","Partner"]}),h(FI,{key:"ti",label:"Title",value:fd.title,onChange:function(v){set("title",v);},placeholder:"Brief title"}),h(FI,{key:"s",label:"Status",value:fd.status,onChange:function(v){set("status",v);},options:["Active","Achieved","In Progress"]}),h(FI,{key:"pa",label:"Partners",value:fd.partners,onChange:function(v){set("partners",v);},placeholder:"Partner organisations"}),h(FI,{key:"im",label:"Impact",value:fd.impact,onChange:function(v){set("impact",v);},multiline:true}),h(FI,{key:"pr",label:"Programme",value:fd.programme,onChange:function(v){set("programme",v);},options:PROGRAMMES}));}
+  if(mode==="quote"){fields.push(h(FI,{key:"q",label:"Quote",value:fd.quote,onChange:function(v){set("quote",v);},multiline:true}),h(FI,{key:"a",label:"Author",value:fd.author,onChange:function(v){set("author",v);},placeholder:"Member, age 19"}),h(FI,{key:"p",label:"Programme",value:fd.programme,onChange:function(v){set("programme",v);},options:PROGRAMMES}),h(FI,{key:"t",label:"Theme",value:fd.theme,onChange:function(v){set("theme",v);},options:["Voice","Stability","Belonging","Aspiration","Systems Change"]}));}
+  if(mode==="wemwbs"){fields.push(h(FI,{key:"m",label:"Member ID",value:fd.memberId,onChange:function(v){set("memberId",v);},placeholder:"TBH-001"}),h(FI,{key:"t",label:"Type",value:fd.type,onChange:function(v){set("type",v);},options:["pre","post"]}),h(FI,{key:"d",label:"Date",value:fd.date,onChange:function(v){set("date",v);},type:"date"}));fields.push(h("div",{key:"sc",style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginTop:8}},WEMWBS_ITEMS.map(function(item,i){return h("div",{key:i,style:{display:"flex",alignItems:"center",gap:6,padding:"3px 0"}},h("span",{style:{fontSize:10,color:B.dimText,flex:1}},item),h("select",{value:fd.scores[i],onChange:function(e){var ns=fd.scores.slice();ns[i]=Number(e.target.value);set("scores",ns);},style:{width:50,padding:"3px",borderRadius:4,border:"1px solid "+B.darkBorder,background:B.dark,color:B.white,fontSize:12}},[1,2,3,4,5].map(function(v){return h("option",{key:v,value:v},v);})));})));}
+  if(mode==="skills"){fields.push(h(FI,{key:"m",label:"Member ID",value:fd.memberId,onChange:function(v){set("memberId",v);},placeholder:"TBH-001"}),h(FI,{key:"t",label:"Type",value:fd.type,onChange:function(v){set("type",v);},options:["pre","post"]}),h(FI,{key:"d",label:"Date",value:fd.date,onChange:function(v){set("date",v);},type:"date"}));SKILLS_LIST.forEach(function(skill,i){fields.push(h("div",{key:"sk"+i,style:{display:"flex",alignItems:"center",gap:8,marginBottom:6}},h("span",{style:{fontSize:12,color:B.dimText,width:110}},skill),h("input",{type:"range",min:0,max:15,value:fd.scores[i],onChange:function(e){var ns=fd.scores.slice();ns[i]=Number(e.target.value);set("scores",ns);},style:{flex:1}}),h("span",{style:{fontSize:12,color:B.teal,fontWeight:700,width:20}},fd.scores[i])));});}
+  return h("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.7)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000}},h("div",{style:{background:B.darkCard,borderRadius:14,padding:28,width:"90%",maxWidth:520,border:"1px solid "+B.darkBorder,maxHeight:"85vh",overflowY:"auto"}},h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}},h("h3",{style:{margin:0,fontSize:20,color:B.white,fontFamily:"'Bebas Neue',sans-serif"}},titles[mode]),h("button",{onClick:onClose,style:{background:"none",border:"none",fontSize:18,cursor:"pointer",color:B.grey}},"\u2715")),fields,h("div",{style:{display:"flex",gap:10,marginTop:20}},h(Btn,{onClick:save},"Save Record"),h(Btn,{onClick:onClose,color:B.darkBorder,style:{color:B.grey}},"Cancel"))));
+}
+
+// ─── CSV IMPORT ───
+function CSVImportModal(p){
+  var _t=useState("members"),importType=_t[0],setIT=_t[1];
+  var _s=useState(null),status=_s[0],setSt=_s[1];
+  var _d=useState(false),dragOver=_d[0],setDO=_d[1];
+  var help={members:"member_id, age, gender, bgm, care_experience, cjs_experience, homelessness, programme, join_date",sessions:"date, programme, attendees, session_type",wemwbs:"member_id, type (pre/post), date, item_1...item_14",skills:"member_id, type, date, listening, speaking, problem_solving, creativity, staying_positive, aiming_high, leadership, teamwork",eetOutcomes:"member_id, outcome, date, details"};
+  var processFile=function(file){
+    var reader=new FileReader();
+    reader.onload=function(e){
+      try{
+        var lines=e.target.result.split("\n").filter(function(l){return l.trim();});
+        if(lines.length<2)throw new Error("Need header + data");
+        var headers=lines[0].split(",").map(function(x){return x.trim().toLowerCase().replace(/\s+/g,"_");});
+        var rows=lines.slice(1).map(function(line){var vals=[],cur="",inQ=false;for(var i=0;i<line.length;i++){var c=line[i];if(c==='"')inQ=!inQ;else if(c===","&&!inQ){vals.push(cur.trim());cur="";}else cur+=c;}vals.push(cur.trim());var obj={};headers.forEach(function(hd,i){obj[hd]=vals[i]||"";});return obj;});
+        var tr=rows;
+        if(importType==="members")tr=rows.map(function(r){return{memberId:r.member_id||"",age:r.age||"19-21",gender:r.gender||"Prefer not to say",bgm:r.bgm==="true"||r.bgm==="yes",careExperience:r.care_experience==="true"||r.care_experience==="yes",cjsExperience:r.cjs_experience==="true"||r.cjs_experience==="yes",homelessness:r.homelessness==="true"||r.homelessness==="yes",programme:r.programme||PROGRAMMES[0],joinDate:r.join_date||""};});
+        if(importType==="sessions")tr=rows.map(function(r){return{date:r.date||"",programme:r.programme||PROGRAMMES[0],attendees:parseInt(r.attendees)||0,sessionType:r.session_type||"Workshop"};});
+        if(importType==="wemwbs")tr=rows.map(function(r){var sc=[];for(var i=1;i<=14;i++)sc.push(Number(r["item_"+i])||3);return{memberId:r.member_id||"",type:r.type||"pre",date:r.date||"",scores:sc,total:sc.reduce(function(a,b){return a+b;},0)};});
+        if(importType==="skills"){var keys=["listening","speaking","problem_solving","creativity","staying_positive","aiming_high","leadership","teamwork"];tr=rows.map(function(r){return{memberId:r.member_id||"",type:r.type||"pre",date:r.date||"",scores:keys.map(function(k){return Number(r[k])||5;})};});}
+        if(importType==="eetOutcomes")tr=rows.map(function(r){return{memberId:r.member_id||"",outcome:r.outcome||"Employment",date:r.date||"",details:r.details||""};});
+        p.dispatch({type:"IMPORT_CSV",payload:{dataType:importType,rows:tr}});setSt({ok:true,msg:"Imported "+tr.length+" records"});
+      }catch(err){setSt({ok:false,msg:"Error: "+err.message});}
+    };reader.readAsText(file);
+  };
+  return h("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,0.7)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000}},h("div",{style:{background:B.darkCard,borderRadius:14,padding:28,width:"90%",maxWidth:540,border:"1px solid "+B.darkBorder}},h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},h("h3",{style:{margin:0,fontSize:20,color:B.white,fontFamily:"'Bebas Neue',sans-serif"}},"Import from Lamplight CSV"),h("button",{onClick:p.onClose,style:{background:"none",border:"none",fontSize:18,cursor:"pointer",color:B.grey}},"\u2715")),h("div",{style:{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}},["members","sessions","wemwbs","skills","eetOutcomes"].map(function(k){return h(Tb,{key:k,active:importType===k,label:k.charAt(0).toUpperCase()+k.slice(1),onClick:function(){setIT(k);setSt(null);}});})),h("div",{style:{fontSize:11,color:B.dimText,marginBottom:12,lineHeight:1.7,background:B.dark,padding:10,borderRadius:8,border:"1px solid "+B.darkBorder}},h("strong",{style:{color:B.teal}},"Columns: "),help[importType]),h("div",{onDragOver:function(e){e.preventDefault();setDO(true);},onDragLeave:function(){setDO(false);},onDrop:function(e){e.preventDefault();setDO(false);if(e.dataTransfer&&e.dataTransfer.files[0])processFile(e.dataTransfer.files[0]);},onClick:function(){var el=document.getElementById("csv-in");if(el)el.click();},style:{border:"2px dashed "+(dragOver?B.teal:B.darkBorder),borderRadius:10,padding:28,textAlign:"center",background:dragOver?B.teal+"10":B.dark,cursor:"pointer"}},h("div",{style:{fontSize:28,marginBottom:6}},"\uD83D\uDCC2"),h("div",{style:{fontSize:13,fontWeight:600,color:B.white}},"Drop CSV here or click to browse"),h("div",{style:{fontSize:11,color:B.dimText,marginTop:4}},"Lamplight > Reports > Download CSV"),h("input",{id:"csv-in",type:"file",accept:".csv",style:{display:"none"},onChange:function(e){if(e.target&&e.target.files&&e.target.files[0])processFile(e.target.files[0]);}})),status?h("div",{style:{marginTop:12,padding:10,borderRadius:8,background:(status.ok?B.teal:B.red)+"15",color:status.ok?B.teal:B.red,fontSize:12,fontWeight:600}},status.msg):null));
+}
+
+// ─── EXPORT ───
+function exportReport(data,met){
+  var L=["THE BIG HOUSE - IMPACT REPORT","Generated: "+new Date().toLocaleDateString("en-GB"),"","=== OVERVIEW ===","Active Members: "+met.totalMembers,"Sessions: "+met.totalSessions,"Avg Attendance: "+met.avgAttendance,"EET Rate: "+met.eetRate+"%","Wellbeing Improved: "+met.wellbeingPct+"%","Systems Changes: "+met.scTotal,"","=== DEMOGRAPHICS ===","B&GM: "+met.bgmPct+"%","Care: "+met.carePct+"%","CJS: "+met.cjsPct+"%","Homelessness: "+met.homePct+"%","","=== WEMWBS (n="+met.wemwbsN+") ===","Pre: "+met.preAvg+"/70","Post: "+met.postAvg+"/70","Change: +"+met.wemwbsChange,"Meaningful: "+met.wellbeingPct+"%","","=== SKILLS BUILDER ==="];
+  met.skillsData.forEach(function(s){L.push(s.skill+": Step "+s.pre+" > "+s.post+" (+"+s.change+")");});
+  L.push("","=== EET ===");met.eetData.forEach(function(e){L.push(e.status+": "+e.count+" ("+e.pct+"%)");});
+  L.push("","=== SYSTEMS CHANGE ===");data.systemsChange.forEach(function(s){L.push("["+s.status+"] "+s.type+": "+s.title);});
+  L.push("","=== QUOTES ===");data.qualitative.forEach(function(q){L.push('"'+q.quote+'" - '+q.author);});
+  L.push("","---","WEMWBS (c) NHS Health Scotland, Warwick & Edinburgh, 2006","Skills Builder (c) Skills Builder Partnership");
+  var blob=new Blob([L.join("\n")],{type:"text/plain"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="TBH_Impact_Report_"+new Date().toISOString().slice(0,10)+".txt";a.click();URL.revokeObjectURL(url);
+}
+// ─── TAB RENDERERS ───
+function renderOverview(met){
+  return h(Fragment,null,
+    h(SH,{title:"Impact Overview",subtitle:"All metrics computed live from your data"}),
+    h("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))",gap:12,marginBottom:24}},
+      h(StatCard,{label:"Active Members",value:met.totalMembers,color:B.teal}),
+      h(StatCard,{label:"Sessions",value:met.totalSessions,color:B.blue}),
+      h(StatCard,{label:"Avg Attendance",value:met.avgAttendance,color:B.yellow,sub:"Per session"}),
+      h(StatCard,{label:"EET Rate",value:met.eetRate,suffix:"%",color:B.lime,sub:met.eetTotal+" tracked"}),
+      h(StatCard,{label:"Wellbeing Improved",value:met.wellbeingPct,suffix:"%",color:B.pink,sub:"WEMWBS n="+met.wemwbsN}),
+      h(StatCard,{label:"Systems Changes",value:met.scTotal,color:B.teal})
+    ),
+    h("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,marginBottom:20}},
+      h("div",{style:cs},
+        h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Monthly Activity"),
+        h(ResponsiveContainer,{width:"100%",height:200},h(AreaChart,{data:met.monthlyEngagement},h(CartesianGrid,{strokeDasharray:"3 3",stroke:B.darkBorder}),h(XAxis,{dataKey:"month",tick:{fontSize:10,fill:B.grey}}),h(YAxis,{tick:{fontSize:10,fill:B.grey}}),h(Tooltip,{contentStyle:tt}),h(Area,{type:"monotone",dataKey:"attendees",stroke:B.teal,fill:B.teal+"30",strokeWidth:2,name:"Attendees"}),h(Area,{type:"monotone",dataKey:"sessions",stroke:B.pink,fill:B.pink+"20",strokeWidth:2,name:"Sessions"}),h(Legend,{wrapperStyle:{fontSize:11}})))
+      ),
+      h("div",{style:cs},
+        h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"EET Outcomes"),
+        h(ResponsiveContainer,{width:"100%",height:200},h(PieChart,null,h(Pie,{data:met.eetData.filter(function(e){return e.count>0;}),dataKey:"count",nameKey:"status",cx:"50%",cy:"50%",outerRadius:70,innerRadius:30,paddingAngle:3},met.eetData.map(function(_,i){return h(Cell,{key:i,fill:CC[i%CC.length]});})),h(Tooltip,{contentStyle:tt}),h(Legend,{wrapperStyle:{fontSize:10}})))
+      )
+    ),
+    h("div",{style:cs},
+      h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Programme Breakdown"),
+      h(ResponsiveContainer,{width:"100%",height:220},h(BarChart,{data:met.programmeData,layout:"vertical"},h(CartesianGrid,{strokeDasharray:"3 3",stroke:B.darkBorder}),h(XAxis,{type:"number",tick:{fontSize:10,fill:B.grey}}),h(YAxis,{dataKey:"name",type:"category",tick:{fontSize:10,fill:B.white},width:140}),h(Tooltip,{contentStyle:tt}),h(Bar,{dataKey:"members",fill:B.teal,name:"Members",radius:[0,3,3,0]}),h(Bar,{dataKey:"sessions",fill:B.pink,name:"Sessions",radius:[0,3,3,0]}),h(Legend,{wrapperStyle:{fontSize:10}})))
+    )
+  );
+}
+
+function renderWellbeing(met,setModal){
+  var guideItems=[{l:"Very Low (14-40)",c:B.red,d:"Significant difficulties"},{l:"Below Avg (41-44)",c:B.amber,d:"Could improve with support"},{l:"Average (45-59)",c:B.teal,d:"Doing OK vs peers"},{l:"Above Avg (60-70)",c:B.lime,d:"High wellbeing"}];
+  return h(Fragment,null,
+    h(SH,{title:"Wellbeing Outcomes (WEMWBS)",subtitle:"14-item scale, scored 14-70 | \u22653pt change = clinically meaningful"}),
+    h("div",{style:{display:"flex",justifyContent:"flex-end",marginBottom:12}},h(Btn,{onClick:function(){setModal("wemwbs");}},"+ Add Assessment")),
+    h(FrameBox,{style:{marginBottom:20}},
+      h("div",{style:Object.assign({},cs,{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:16})},
+        h("div",{style:{textAlign:"center"}},h("div",{style:{fontSize:13,color:B.grey,fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"0.08em"}},"PRE-PROGRAMME"),h("div",{style:{fontSize:40,color:B.pink,fontFamily:"'Bebas Neue',sans-serif"}},met.preAvg),h("div",{style:{fontSize:11,color:B.dimText}},met.preAvg<=40?"Very low":met.preAvg<=44?"Below avg":"Average")),
+        h("div",{style:{textAlign:"center"}},h("div",{style:{fontSize:13,color:B.grey,fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"0.08em"}},"POST-PROGRAMME"),h("div",{style:{fontSize:40,color:B.teal,fontFamily:"'Bebas Neue',sans-serif"}},met.postAvg),h("div",{style:{fontSize:11,color:B.dimText}},met.postAvg<=40?"Very low":met.postAvg<=59?"Average":"Above avg")),
+        h("div",{style:{textAlign:"center"}},h("div",{style:{fontSize:13,color:B.grey,fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"0.08em"}},"CHANGE"),h("div",{style:{fontSize:40,color:met.wemwbsChange>=3?B.lime:B.amber,fontFamily:"'Bebas Neue',sans-serif"}},"+"+met.wemwbsChange),h("div",{style:{fontSize:11,color:met.wemwbsChange>=3?B.lime:B.amber,fontWeight:700}},met.wemwbsChange>=3?"Clinically meaningful":"Below threshold"))
+      )
+    ),
+    h("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}},
+      h("div",{style:cs},h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Score Distribution"),h(ResponsiveContainer,{width:"100%",height:200},h(BarChart,{data:met.wemwbsDist},h(CartesianGrid,{strokeDasharray:"3 3",stroke:B.darkBorder}),h(XAxis,{dataKey:"range",tick:{fontSize:10,fill:B.grey}}),h(YAxis,{tick:{fontSize:10,fill:B.grey}}),h(Tooltip,{contentStyle:tt}),h(Bar,{dataKey:"pre",fill:B.pink,name:"Pre",radius:[3,3,0,0]}),h(Bar,{dataKey:"post",fill:B.teal,name:"Post",radius:[3,3,0,0]}),h(Legend,{wrapperStyle:{fontSize:10}})))),
+      h("div",{style:cs},h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Item-Level Scores"),h(ResponsiveContainer,{width:"100%",height:200},h(LineChart,{data:met.wemwbsItemData},h(CartesianGrid,{strokeDasharray:"3 3",stroke:B.darkBorder}),h(XAxis,{dataKey:"item",tick:{fontSize:7,fill:B.grey,angle:-45,textAnchor:"end"},height:55,interval:0}),h(YAxis,{domain:[1,5],tick:{fontSize:10,fill:B.grey}}),h(Tooltip,{contentStyle:tt}),h(Line,{type:"monotone",dataKey:"pre",stroke:B.pink,strokeWidth:2,dot:{r:2},name:"Pre"}),h(Line,{type:"monotone",dataKey:"post",stroke:B.teal,strokeWidth:2,dot:{r:2},name:"Post"}),h(Legend,{wrapperStyle:{fontSize:10}}))))
+    ),
+    h("div",{style:Object.assign({},cs,{marginTop:16})},
+      h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:10}},"Interpretation Guide"),
+      h("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10}},guideItems.map(function(g){return h("div",{key:g.l,style:{padding:10,borderRadius:8,border:"1px solid "+g.c+"30",background:g.c+"08"}},h("div",{style:{fontSize:12,fontWeight:700,color:g.c,marginBottom:4}},g.l),h("div",{style:{fontSize:11,color:B.dimText}},g.d));})),
+      h("div",{style:{fontSize:10,color:B.dimText,marginTop:10}},"WEMWBS \u00A9 NHS Health Scotland, University of Warwick & Edinburgh, 2006.")
+    )
+  );
+}
+
+function renderSkills(met,setModal){
+  return h(Fragment,null,
+    h(SH,{title:"Skills Builder Framework",subtitle:"8 essential skills | Steps 0-15 | Pre/post comparison"}),
+    h("div",{style:{display:"flex",justifyContent:"flex-end",marginBottom:12}},h(Btn,{onClick:function(){setModal("skills");}},"+ Add Assessment")),
+    h("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,marginBottom:16}},
+      h("div",{style:cs},h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Skills Radar"),h(ResponsiveContainer,{width:"100%",height:300},h(RadarChart,{data:met.skillsData.map(function(s){return Object.assign({},s,{skill:s.short});}),cx:"50%",cy:"50%",outerRadius:"68%"},h(PolarGrid,{stroke:B.darkBorder}),h(PolarAngleAxis,{dataKey:"skill",tick:{fontSize:10,fill:B.white}}),h(PolarRadiusAxis,{angle:90,domain:[0,12],tick:{fontSize:8,fill:B.grey}}),h(Radar,{name:"Pre",dataKey:"pre",stroke:B.pink,fill:B.pink,fillOpacity:0.2,strokeWidth:2}),h(Radar,{name:"Post",dataKey:"post",stroke:B.teal,fill:B.teal,fillOpacity:0.2,strokeWidth:2}),h(Legend,{wrapperStyle:{fontSize:10}}),h(Tooltip,{contentStyle:tt})))),
+      h("div",{style:cs},h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Step Progress"),h(ResponsiveContainer,{width:"100%",height:300},h(BarChart,{data:met.skillsData},h(CartesianGrid,{strokeDasharray:"3 3",stroke:B.darkBorder}),h(XAxis,{dataKey:"short",tick:{fontSize:8,fill:B.grey,angle:-45,textAnchor:"end"},height:60,interval:0}),h(YAxis,{domain:[0,15],tick:{fontSize:10,fill:B.grey}}),h(Tooltip,{contentStyle:tt}),h(Bar,{dataKey:"pre",fill:B.pink,name:"Pre",radius:[3,3,0,0]}),h(Bar,{dataKey:"post",fill:B.teal,name:"Post",radius:[3,3,0,0]}),h(Legend,{wrapperStyle:{fontSize:10}}))))
+    ),
+    h("div",{style:cs},
+      h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Skill Breakdown"),
+      h("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10}},met.skillsData.map(function(s){return h("div",{key:s.skill,style:{padding:12,borderRadius:8,background:B.dark,border:"1px solid "+B.darkBorder}},h("div",{style:{fontSize:13,fontFamily:"'Bebas Neue',sans-serif",color:B.white,marginBottom:6}},s.skill),h("div",{style:{display:"flex",justifyContent:"space-between",fontSize:11,color:B.dimText,marginBottom:4}},h("span",null,"Step "+s.pre+" \u2192 "+s.post),h("span",{style:{color:B.teal,fontWeight:700}},"+"+s.change)),h("div",{style:{height:4,background:B.darkBorder,borderRadius:2,overflow:"hidden"}},h("div",{style:{height:"100%",width:(s.post/15*100)+"%",background:"linear-gradient(90deg,"+B.pink+","+B.teal+")",borderRadius:2}})));})),
+      h("div",{style:{fontSize:10,color:B.dimText,marginTop:12}},"Skills Builder \u00A9 Skills Builder Partnership")
+    )
+  );
+}
+
+function renderProgrammes(met,setModal){
+  return h(Fragment,null,
+    h(SH,{title:"Programme Performance",subtitle:"Computed from session and member data"}),
+    h("div",{style:{display:"flex",justifyContent:"flex-end",marginBottom:12}},h(Btn,{onClick:function(){setModal("session");}},"+ Add Session")),
+    h("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14}},met.programmeData.map(function(p){return h("div",{key:p.name,style:cs},h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12,borderBottom:"2px solid "+B.pink,paddingBottom:8}},p.name),h("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}},
+      [["Members",p.members,B.teal],["Sessions",p.sessions,B.pink],["Total Att.",p.totalAtt,B.yellow],["Avg Att.",p.avgAtt,B.blue]].map(function(x){return h("div",{key:x[0]},h("div",{style:{fontSize:10,color:B.grey,fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"0.06em"}},x[0]),h("div",{style:{fontSize:22,color:x[2],fontFamily:"'Bebas Neue',sans-serif"}},x[1]));})));}))
+  );
+}
+
+function renderSystems(data,met,fProg,setFP,setModal,dispatch){
+  var fSC=fProg==="All"?data.systemsChange:data.systemsChange.filter(function(s){return s.programme===fProg;});
+  var typeColors={Policy:B.pink,Practice:B.teal,Narrative:B.yellow,Partner:B.blue};
+  var statusColors={Achieved:B.lime,Active:B.blue,"In Progress":B.amber};
+  return h(Fragment,null,
+    h(SH,{title:"Systems Change Outcomes",subtitle:"Policy, practice, partner engagement, narrative shifts"}),
+    h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14,flexWrap:"wrap",gap:8}},
+      h("div",{style:{display:"flex",gap:4,flexWrap:"wrap"}},h(Tb,{active:fProg==="All",label:"All",onClick:function(){setFP("All");}}),PROGRAMMES.map(function(pr){return h(Tb,{key:pr,active:fProg===pr,label:pr,onClick:function(){setFP(pr);}});})),
+      h(Btn,{onClick:function(){setModal("systems");}},"+ Add Change")
+    ),
+    h("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:16}},
+      [["Policy",B.pink],["Practice",B.teal],["Partner",B.blue],["Narrative",B.yellow]].map(function(x){return h(StatCard,{key:x[0],label:x[0]+" Changes",value:met.scByType[x[0]]||0,color:x[1]});})
+    ),
+    h("div",{style:Object.assign({},cs,{overflowX:"auto"})},
+      h("table",{style:{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:12}},
+        h("thead",null,h("tr",null,["Type","Initiative","Status","Partners","Impact"].map(function(hd){return h("th",{key:hd,style:{padding:"10px 12px",textAlign:"left",color:B.grey,borderBottom:"1px solid "+B.darkBorder,fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"0.06em"}},hd);}))),
+        h("tbody",null,
+          fSC.map(function(row){return h("tr",{key:row.id},h("td",{style:{padding:"10px 12px",borderBottom:"1px solid "+B.darkBorder}},h(Bdg,{text:row.type,color:typeColors[row.type]||B.grey})),h("td",{style:{padding:"10px 12px",borderBottom:"1px solid "+B.darkBorder,fontWeight:700}},row.title),h("td",{style:{padding:"10px 12px",borderBottom:"1px solid "+B.darkBorder}},h(Bdg,{text:row.status,color:statusColors[row.status]||B.grey})),h("td",{style:{padding:"10px 12px",borderBottom:"1px solid "+B.darkBorder,color:B.dimText}},row.partners),h("td",{style:{padding:"10px 12px",borderBottom:"1px solid "+B.darkBorder,color:B.dimText,maxWidth:260}},row.impact));}),
+          fSC.length===0?h("tr",null,h("td",{colSpan:5,style:{padding:20,textAlign:"center",color:B.grey}},"No records. Add one above.")):null
+        )
+      )
+    )
+  );
+}
+
+function renderVoices(data,setModal,dispatch){
+  return h(Fragment,null,
+    h(SH,{title:"Voices & Qualitative Impact",subtitle:"Young people's own words and partner testimony"}),
+    h("div",{style:{display:"flex",justifyContent:"flex-end",marginBottom:12}},h(Btn,{onClick:function(){setModal("quote");}},"+ Add Quote")),
+    h("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}},
+      data.qualitative.map(function(q){return h("div",{key:q.id,style:Object.assign({},cs,{borderTop:"3px solid "+B.yellow,position:"relative"})},
+        h("div",{style:{fontSize:13,lineHeight:1.7,fontStyle:"italic",marginBottom:10}},'"'+q.quote+'"'),
+        h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:6}},
+          h("span",{style:{fontSize:12,fontWeight:700}},"\u2014 "+q.author),
+          h("div",{style:{display:"flex",gap:6}},h(Bdg,{text:q.theme,color:B.pink}),h(Bdg,{text:q.programme,color:B.teal}))
+        ),
+        h("button",{onClick:function(){dispatch({type:"DELETE_RECORD",payload:{dataType:"qualitative",id:q.id}});},style:{position:"absolute",top:8,right:10,background:"none",border:"none",color:B.grey,cursor:"pointer",fontSize:12}},"\u2715")
+      );}),
+      data.qualitative.length===0?h("div",{style:Object.assign({},cs,{gridColumn:"1/-1",textAlign:"center",color:B.grey,padding:40})},"No quotes yet."):null
+    )
+  );
+}
+
+function renderDemographics(met,setModal){
+  return h(Fragment,null,
+    h(SH,{title:"Member Demographics",subtitle:"Self-reported from member records"}),
+    h("div",{style:{display:"flex",justifyContent:"flex-end",marginBottom:12}},h(Btn,{onClick:function(){setModal("member");}},"+ Add Member")),
+    h("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:20}},
+      h(StatCard,{label:"Black & Global Majority",value:met.bgmPct,suffix:"%",color:B.pink}),
+      h(StatCard,{label:"Care Experience",value:met.carePct,suffix:"%",color:B.teal}),
+      h(StatCard,{label:"CJS Experience",value:met.cjsPct,suffix:"%",color:B.blue}),
+      h(StatCard,{label:"Homelessness",value:met.homePct,suffix:"%",color:B.yellow})
+    ),
+    h("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}},
+      h("div",{style:cs},h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Gender"),h(ResponsiveContainer,{width:"100%",height:200},h(PieChart,null,h(Pie,{data:met.genderData.filter(function(g){return g.value>0;}),dataKey:"value",nameKey:"label",cx:"50%",cy:"50%",outerRadius:70,innerRadius:30,paddingAngle:3},met.genderData.map(function(_,i){return h(Cell,{key:i,fill:[B.blue,B.pink,B.yellow,B.grey][i]});})),h(Tooltip,{contentStyle:tt,formatter:function(v){return v+"%";}}),h(Legend,{wrapperStyle:{fontSize:10}})))),
+      h("div",{style:cs},h("div",{style:{fontSize:16,fontFamily:"'Bebas Neue',sans-serif",marginBottom:12}},"Age Distribution"),h(ResponsiveContainer,{width:"100%",height:200},h(BarChart,{data:met.ageData},h(CartesianGrid,{strokeDasharray:"3 3",stroke:B.darkBorder}),h(XAxis,{dataKey:"range",tick:{fontSize:10,fill:B.grey}}),h(YAxis,{tick:{fontSize:10,fill:B.grey}}),h(Tooltip,{contentStyle:tt}),h(Bar,{dataKey:"count",fill:B.teal,name:"Members",radius:[3,3,0,0]}))))
+    )
+  );
+}
+
+function renderDataManager(data,has,setModal,setSI,loadDemo,clearAll){
+  var items=[["Members",data.members.length,"member",B.teal],["Sessions",data.sessions.length,"session",B.blue],["WEMWBS",data.wemwbs.length,"wemwbs",B.pink],["Skills",data.skills.length,"skills",B.yellow],["EET",data.eetOutcomes.length,"eet",B.lime],["Systems",data.systemsChange.length,"systems",B.teal],["Quotes",data.qualitative.length,"quote",B.yellow]];
+  return h(Fragment,null,
+    h(SH,{title:"Data Manager",subtitle:"View records, add data, or import Lamplight CSV exports"}),
+    h("div",{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12}},
+      items.map(function(x){return h("div",{key:x[0],style:Object.assign({},cs,{display:"flex",flexDirection:"column",gap:8})},h("div",{style:{fontSize:13,fontFamily:"'Bebas Neue',sans-serif",color:B.grey,letterSpacing:"0.06em"}},x[0]),h("div",{style:{fontSize:30,fontFamily:"'Bebas Neue',sans-serif",color:x[3]}},x[1]),h(Btn,{onClick:function(){setModal(x[2]);},color:x[3],style:{fontSize:11,padding:"5px 12px"}},"+ Add"));}),
+      h("div",{style:Object.assign({},cs,{display:"flex",flexDirection:"column",gap:8,justifyContent:"center",alignItems:"center"})},
+        h(Btn,{onClick:function(){setSI(true);},color:B.navy,style:{width:"100%"}},"Import CSV"),
+        !has?h(Btn,{onClick:loadDemo,color:B.teal,style:{width:"100%"}},"Load Demo"):null,
+        has?h(Btn,{onClick:clearAll,color:"#333",style:{width:"100%",color:B.red}},"Clear All"):null
+      )
+    )
+  );
+}
+// ─── MAIN APP ───
+function App(){
+  var _d=useReducer(dataReducer,null,emptyState),data=_d[0],dispatch=_d[1];
+  var _t=useState("overview"),tab=_t[0],setTab=_t[1];
+  var _m=useState(null),modal=_m[0],setModal=_m[1];
+  var _i=useState(false),showImp=_i[0],setSI=_i[1];
+  var _f=useState("All"),fProg=_f[0],setFP=_f[1];
+  var met=useMetrics(data);
+  var has=data.members.length>0||data.sessions.length>0;
+  var loadDemo=function(){dispatch({type:"LOAD_DEMO",payload:buildDemoData()});};
+  var clearAll=function(){if(confirm("Clear all data?"))dispatch({type:"CLEAR_ALL"});};
+  var TABS=[{k:"overview",l:"Overview"},{k:"wellbeing",l:"WEMWBS"},{k:"skills",l:"Skills Builder"},{k:"programmes",l:"Programmes"},{k:"systems",l:"Systems Change"},{k:"qualitative",l:"Voices"},{k:"demographics",l:"Demographics"},{k:"data",l:"Data"}];
+
+  var content=null;
+  if(has||tab==="data"){
+    if(tab==="overview")content=renderOverview(met);
+    else if(tab==="wellbeing")content=renderWellbeing(met,setModal);
+    else if(tab==="skills")content=renderSkills(met,setModal);
+    else if(tab==="programmes")content=renderProgrammes(met,setModal);
+    else if(tab==="systems")content=renderSystems(data,met,fProg,setFP,setModal,dispatch);
+    else if(tab==="qualitative")content=renderVoices(data,setModal,dispatch);
+    else if(tab==="demographics")content=renderDemographics(met,setModal);
+    else if(tab==="data")content=renderDataManager(data,has,setModal,setSI,loadDemo,clearAll);
+  }
+
+  return h("div",{style:{minHeight:"100vh",background:B.black,fontFamily:"'Lato',sans-serif",color:B.white}},
+    // HEADER
+    h("div",{style:{background:B.dark,borderBottom:"1px solid "+B.darkBorder,padding:"14px 24px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10}},
+      h("div",{style:{display:"flex",alignItems:"center",gap:12}},
+        h("div",{style:{width:36,height:36,borderRadius:8,background:B.pink,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,fontWeight:900,fontFamily:"'Bebas Neue',sans-serif"}},"B"),
+        h("div",null,
+          h("div",{style:{fontSize:22,fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"0.06em",lineHeight:1}},"The Big House"),
+          h("div",{style:{fontSize:11,color:B.dimText}},"Impact & M&E Dashboard")
+        )
+      ),
+      h("div",{style:{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}},
+        !has?h(Btn,{onClick:loadDemo,color:B.teal},"Load Demo Data"):null,
+        h(Btn,{onClick:function(){setSI(true);},color:B.navy},"Import CSV"),
+        h(Btn,{onClick:function(){exportReport(data,met);}},"Export Report"),
+        has?h(Btn,{onClick:clearAll,color:"#333",style:{color:B.red}},"Clear All"):null
+      )
+    ),
+    // TABS
+    h("div",{style:{background:B.dark,padding:"8px 24px",borderBottom:"1px solid "+B.darkBorder,display:"flex",gap:4,overflowX:"auto"}},
+      TABS.map(function(t){return h(Tb,{key:t.k,active:tab===t.k,label:t.l,onClick:function(){setTab(t.k);}});})
+    ),
+    // EMPTY STATE
+    !has&&tab!=="data"?h("div",{style:{padding:"80px 24px",textAlign:"center"}},
+      h(FrameBox,null,
+        h("div",{style:Object.assign({},cs,{padding:40})},
+          h("div",{style:{fontSize:48,marginBottom:16}},"\uD83D\uDCCA"),
+          h("div",{style:{fontSize:28,fontFamily:"'Bebas Neue',sans-serif",marginBottom:8}},"No Data Loaded"),
+          h("div",{style:{fontSize:14,color:B.dimText,marginBottom:24,maxWidth:400,margin:"0 auto 24px"}},"Load demo data to explore, or import Lamplight CSV exports."),
+          h("div",{style:{display:"flex",gap:12,justifyContent:"center"}},
+            h(Btn,{onClick:loadDemo,color:B.teal},"Load Demo Data"),
+            h(Btn,{onClick:function(){setSI(true);},color:B.navy},"Import CSV")
+          )
+        )
+      )
+    ):null,
+    // CONTENT AREA
+    content?h("div",{style:{padding:"20px 24px",maxWidth:1300,margin:"0 auto"}},content):null,
+    // FOOTER
+    h("div",{style:{background:B.dark,borderTop:"1px solid "+B.darkBorder,padding:"12px 24px",fontSize:10,color:B.grey,display:"flex",justifyContent:"space-between",marginTop:40}},
+      h("span",null,"The Big House Impact Dashboard | WEMWBS \u00A9 NHS Health Scotland, Warwick & Edinburgh, 2006 | Skills Builder \u00A9 Skills Builder Partnership"),
+      h("span",null,new Date().toLocaleDateString("en-GB"))
+    ),
+    // MODALS
+    modal?h(DataEntryModal,{mode:modal,onClose:function(){setModal(null);},dispatch:dispatch}):null,
+    showImp?h(CSVImportModal,{onClose:function(){setSI(false);},dispatch:dispatch}):null
+  );
+}
+
+ReactDOM.render(h(App),document.getElementById("root"));
+
+</script>
+</body>
+</html>
